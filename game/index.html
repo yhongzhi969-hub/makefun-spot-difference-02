@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+  :root{
+    --ink:#fff7e8; --dim:#cdbfa8; --panel:#241a33; --panel2:#312244;
+    --gold:#ffc94d; --rose:#ff6b81; --mint:#5ee0b8; --sky:#7cc7ff;
+    --line:#5a4378;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:#171021;color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;}
+  body{background:
+    radial-gradient(900px 420px at 18% -8%,#4a2a63 0,transparent 60%),
+    radial-gradient(900px 460px at 88% -10%,#173a52 0,transparent 58%),
+    linear-gradient(180deg,#1d1330,#120b1e 70%);}
+  #app{max-width:1240px;margin:0 auto;padding:14px 18px 18px;}
+  header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+  h1{font-size:34px;margin:0;letter-spacing:.5px;font-weight:700;}
+  h1 .twin{color:var(--gold)} h1 .lan{color:var(--rose)}
+  .tagline{color:var(--dim);font-style:italic;font-size:15px;margin-top:2px;}
+  #counter{margin-left:auto;text-align:center;background:var(--panel);
+    border:2px solid var(--gold);border-radius:16px;padding:6px 22px 8px;
+    box-shadow:0 0 24px rgba(255,201,77,.25);}
+  #counter .big{font-size:44px;line-height:1;color:var(--gold);font-weight:700;}
+  #counter .cap{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--dim);}
+  #hud{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 10px;}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:7px 14px;font-size:16px;min-width:104px;text-align:center;}
+  .stat b{color:var(--gold);font-size:19px}
+  .stat span{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+  button{font-family:inherit;font-size:16px;cursor:pointer;color:var(--ink);
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:9px 16px;transition:transform .08s,background .15s;}
+  button:hover{background:#3f2c5c} button:active{transform:scale(.96)}
+  button.on{border-color:var(--mint);color:var(--mint)}
+  button.primary{background:#7a2e3f;border-color:var(--rose);color:#ffe9ec}
+  #scenes{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px;}
+  .sceneBtn{font-size:15px;padding:8px 14px;border-radius:999px;}
+  .sceneBtn.on{border-color:var(--gold);color:var(--gold);background:#3a2a14}
+  .sceneBtn .stars{color:var(--gold);letter-spacing:1px}
+  #stage{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .frame{background:#0e0918;border:2px solid var(--line);border-radius:18px;
+    padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.45);}
+  .frame .label{display:flex;justify-content:space-between;color:var(--dim);
+    font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:0 4px 8px;}
+  .frame .label b{color:var(--ink);letter-spacing:.4px;text-transform:none;font-size:16px}
+  canvas.panel{width:100%;height:auto;display:block;border-radius:10px;cursor:crosshair;
+    background:#000;}
+  #lens{position:absolute;width:190px;height:190px;border-radius:50%;pointer-events:none;
+    border:3px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 2px #000;
+    display:none;z-index:5;background:#000;}
+  #banner{min-height:34px;text-align:center;font-size:21px;margin:12px 0 2px;color:var(--mint);}
+  #banner.bad{color:var(--rose)} #banner.win{color:var(--gold);font-size:26px}
+  footer{color:var(--dim);font-size:14px;text-align:center;line-height:1.7;margin-top:6px;}
+  kbd{background:#000;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;
+    padding:0 7px;font-family:inherit;color:var(--ink);font-size:13px;}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  @media (max-width:820px){#stage{grid-template-columns:1fr}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1><span class="twin">Twin</span> <span class="lan">Lanterns</span></h1>
+      <div class="tagline">Four hand-drawn twin pictures. Eight quiet changes in each. Find them all.</div>
+    </div>
+    <div id="counter" aria-label="Differences still to find">
+      <div class="big" id="remainNum">8</div>
+      <div class="cap">still to find</div>
+    </div>
+  </header>
+
+  <div id="hud">
+    <div class="stat"><span>Score</span><b id="score">0</b></div>
+    <div class="stat"><span>Time</span><b id="clock">0:00</b></div>
+    <div class="stat"><span>Streak</span><b id="streak">×0</b></div>
+    <div class="stat"><span>Misses</span><b id="misses">0</b></div>
+    <div class="stat"><span>Found</span><b id="found">0 / 8</b></div>
+    <button id="hintBtn" type="button">Hint (H)</button>
+    <button id="lensBtn" type="button">Magnifier (M)</button>
+    <button id="diffBtn" type="button">Classic · 8</button>
+    <button id="nextBtn" class="primary" type="button">Next scene →</button>
+  </div>
+
+  <nav id="scenes" aria-label="Choose a scene"></nav>
+
+  <main id="stage">
+    <section class="frame">
+      <div class="label"><b id="sceneName">Paper Lantern Night Market</b><span>Original</span></div>
+      <canvas id="left" class="panel" width="560" height="420"
+        aria-label="Original picture. Click a difference, or move the keyboard ring with arrow keys and press Enter."></canvas>
+    </section>
+    <section class="frame">
+      <div class="label"><b id="sceneName2">Paper Lantern Night Market</b><span>Twin — spot the changes</span></div>
+      <canvas id="right" class="panel" width="560" height="420"
+        aria-label="Twin picture with hidden differences. Click a difference, or move the keyboard ring with arrow keys and press Enter."></canvas>
+    </section>
+    <canvas id="lens" width="190" height="190" aria-hidden="true"></canvas>
+  </main>
+
+  <div id="banner" role="status"></div>
+  <p id="status" aria-live="polite"></p>
+  <footer>
+    Click either picture where they differ · <kbd>←↑↓→</kbd> move ring · <kbd>Tab</kbd> switch picture ·
+    <kbd>Enter</kbd> guess · <kbd>H</kbd> hint · <kbd>M</kbd> magnifier · <kbd>1</kbd>–<kbd>4</kbd> scenes ·
+    <kbd>D</kbd> difficulty · <kbd>N</kbd> next scene · <kbd>R</kbd> restart
+  </footer>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
